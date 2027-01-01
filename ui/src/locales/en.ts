@@ -460,6 +460,7 @@ export const en = {
     signOut: 'Sign out',
     source: 'Source code (AGPL-3.0)',
     model: (model: string) => `AI model: ${model}`,
+    version: (version: string) => `Fit for Duty ${version}`,
   },
   admin: {
     title: 'Model and costs',

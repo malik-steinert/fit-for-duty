@@ -1,11 +1,17 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
+import { rememberFocus } from './focus'
 import { t } from './i18n'
 
 defineProps<{ title: string; done?: string }>()
 const emit = defineEmits<{ close: [] }>()
 const dialog = ref<HTMLDialogElement>()
-onMounted(() => dialog.value!.showModal())
+let giveFocusBack = () => {}
+onMounted(() => {
+  giveFocusBack = rememberFocus(document)
+  dialog.value!.showModal()
+})
+onUnmounted(() => giveFocusBack())
 
 /**
  * A click beside the sheet closes it, but only one that began and ended there. A browser also reports a click on the

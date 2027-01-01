@@ -283,14 +283,14 @@ func TestAReleaseSaysWhatChanged(t *testing.T) {
 	}
 }
 
-// What a stranger is pointed to exists: the place for a private report is the one SECURITY.md describes.
+// What a stranger is pointed to exists. GitHub itself offers the private report of a vulnerability beside the forms,
+// as long as it is switched on for the repository; a link of our own would stand there twice.
 func TestIssuesAndReportsLeadSomewhere(t *testing.T) {
-	config := read(t, ".github/ISSUE_TEMPLATE/config.yml")
-	if !strings.Contains(config, "    url: "+sourceURL+"/security/advisories/new\n") {
-		t.Errorf("a vulnerability is not sent to the private report of %s", sourceURL)
-	}
 	if !strings.Contains(read(t, "SECURITY.md"), "Report a vulnerability") {
-		t.Error("SECURITY.md no longer names the private report the issue chooser links to")
+		t.Error("SECURITY.md no longer names the private report")
+	}
+	if _, err := os.Stat(root + ".github/ISSUE_TEMPLATE/config.yml"); err == nil {
+		t.Error("a config.yml for the issue chooser: check that it does not repeat what GitHub offers there")
 	}
 	for _, form := range []string{"bug.yml", "idea.yml"} {
 		text := read(t, ".github/ISSUE_TEMPLATE/"+form)

@@ -184,11 +184,15 @@ h1.reached { font-size: 2rem; line-height: 1.15; letter-spacing: -0.01em; }
 form { display: grid; gap: 0.7rem; }
 .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; align-items: end; }
 .row.pair { grid-template-columns: 1fr 1fr; }
-.field { display: grid; gap: 0.25rem; font-size: 0.8125rem; color: var(--soft); min-width: 0; }
+/* An amount shares its field with the unit, so it gets the larger part: on a narrow phone four digits fit. */
+.row.pair.amount-first { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+/* One column that cannot grow beyond the field: a long word in the label would otherwise widen the input under it into
+   the neighbour. Such a word is divided instead, on a narrow phone "Kohlen-hydrate". */
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; font-size: 0.8125rem; color: var(--soft); min-width: 0; hyphens: auto; overflow-wrap: anywhere; }
 .field input, .field select, textarea, .items input { width: 100%; min-width: 0; height: 2.85rem; padding: 0 0.7rem; font-size: 1.0625rem; color: var(--ink); background: var(--well); border: 1px solid var(--line); border-radius: 0.7rem; }
 .field ::placeholder { color: var(--soft); opacity: 0.8; }
-.with-unit { display: grid; grid-template-columns: 1fr 4.25rem; }
-.with-unit input { border-radius: 0.7rem 0 0 0.7rem; }
+.with-unit { display: grid; grid-template-columns: minmax(0, 1fr) 3.75rem; }
+.with-unit input { border-radius: 0.7rem 0 0 0.7rem; padding-right: 0.3rem; } /* the unit follows at once */
 .with-unit select { border-left: 0; border-radius: 0 0.7rem 0.7rem 0; padding: 0 0.4rem; }
 .actions { display: flex; gap: 0.5rem; }
 form .primary, .photo .primary { flex: 1; min-height: 3.05rem; }

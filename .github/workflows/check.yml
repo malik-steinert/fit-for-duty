@@ -105,6 +105,7 @@ jobs:
       - name: What the release will say
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
+          [ "$(./fit-for-duty version)" = "${GITHUB_REF_NAME#v}" ] # the program says the version it is released as
           mkdir "$RUNNER_TEMP/notes"
           dev/notes.py "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/notes/notes.md"
           printf '\n---\n\nContainer image: `ghcr.io/%s:%s`. Without Docker: the archives below, see [Install without Docker](%s/%s/blob/%s/docs/install.md#install-without-docker).\n' \

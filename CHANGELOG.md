@@ -3,6 +3,13 @@
 What changed from one release to the next, newest first, for those who run Fit for Duty. Each release on GitHub
 carries its section. A line under "Before you update" means there is something to do.
 
+## 0.28.1 (2027-01-01)
+
+- The avatar menu says which version runs, as do `fit-for-duty version` and `/healthz`.
+- After a sheet is closed, the keyboard is back where it was before instead of at the top of the page.
+- The amount of a food has room for its digits on a narrow phone.
+- On a narrow phone a long label is divided instead of pushing its field into the one beside it.
+
 ## 0.28.0 (2027-01-01)
 
 Before you update:

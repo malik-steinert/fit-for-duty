@@ -23,7 +23,7 @@ function close(focus = false) {
 }
 
 function choose(action: 'account' | 'users' | 'model' | 'signOut') {
-  close()
+  close(true) // the entry is gone with the menu; what opens now gives the keyboard back to the button
   if (action === 'account') emit('account')
   else if (action === 'users') emit('users')
   else if (action === 'model') emit('model')
@@ -59,6 +59,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', outside))
       <a role="menuitem" :href="session.source" target="_blank" rel="noopener noreferrer" @click="open = false">{{ t.menu.source }}</a>
       <button v-if="session.login" type="button" role="menuitem" @click="choose('signOut')">{{ t.menu.signOut }}</button>
       <p v-if="model" class="about">{{ t.menu.model(model) }}</p>
+      <p class="about">{{ t.menu.version(session.version) }}</p>
     </div>
   </div>
 </template>

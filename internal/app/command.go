@@ -15,7 +15,7 @@ import (
 )
 
 // Main runs the program with the arguments after its name: none serves the diary, "healthcheck" asks a running one,
-// "reset-password NAME" gives an account a new password.
+// "reset-password NAME" gives an account a new password, "version" says which release this is.
 func Main(args []string) error {
 	if len(args) == 0 {
 		return run()
@@ -26,8 +26,10 @@ func Main(args []string) error {
 		err = healthcheck()
 	case "reset-password":
 		err = resetPassword(args[1:], os.Stdout)
+	case "version":
+		fmt.Println(Version)
 	default:
-		err = fmt.Errorf("usage: %s [healthcheck | reset-password NAME]", os.Args[0])
+		err = fmt.Errorf("usage: %s [healthcheck | reset-password NAME | version]", os.Args[0])
 	}
 	return err
 }

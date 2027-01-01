@@ -157,7 +157,7 @@ async function submit() {
     <form v-if="mode === 'manual' || estimate || looked" novalidate @submit.prevent="submit">
       <div class="card stack">
         <label class="field">{{ t.entry.name }} <input v-model="form.name" maxlength="120" autocomplete="off" /></label>
-        <div class="row pair">
+        <div class="row pair amount-first">
           <label class="field">{{ t.entry.amount }}
             <span class="with-unit">
               <input v-model="form.amount" inputmode="decimal" autocomplete="off" :placeholder="t.entry.open" @input="amountChanged" />

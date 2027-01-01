@@ -436,6 +436,7 @@ export const de: Messages = {
     signOut: 'Abmelden',
     source: 'Quellcode (AGPL-3.0)',
     model: (model) => `KI-Modell: ${model}`,
+    version: (version) => `Fit for Duty ${version}`,
   },
   admin: {
     title: 'Modell und Kosten',

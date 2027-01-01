@@ -129,7 +129,9 @@ func NewApp(store *Store, auth Auth, ai AISettings, sealer *Sealer, products Pro
 func (a *App) health(w http.ResponseWriter, r *http.Request) {
 	if err := a.store.db.PingContext(r.Context()); err != nil {
 		http.Error(w, "database unavailable", http.StatusServiceUnavailable)
+		return
 	}
+	w.Write([]byte("fit-for-duty " + Version + "\n")) // what runs here, for whoever just updated
 }
 
 func (a *App) handle(next endpoint) http.HandlerFunc { return a.serve(next, 16<<10) }
@@ -220,7 +222,7 @@ func (a *App) serve(next endpoint, bodyLimit int64) http.HandlerFunc {
 func (a *App) getSession(owner string, r *http.Request) (int, any, error) {
 	set, err := a.store.Preferences(owner)
 	session := map[string]any{"user": owner, "login": a.auth.own(), "admin": false, "products": a.products.BaseURL != "",
-		"language": set.Language, "height": set.Height, "born": set.Born, "sex": set.Sex, "activity": set.Activity, "avatar": "", "key": nil, "body_kinds": bodyKinds, "source": sourceURL}
+		"language": set.Language, "height": set.Height, "born": set.Born, "sex": set.Sex, "activity": set.Activity, "avatar": "", "key": nil, "body_kinds": bodyKinds, "source": sourceURL, "version": Version}
 	if key, _ := a.keyOf(r); key != nil { // a program asks what its key is good for
 		session["key"] = map[string]any{"name": key.Name, "write": key.Write}
 	}

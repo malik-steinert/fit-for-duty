@@ -298,6 +298,8 @@ export interface Session {
   body_kinds: BodyLimits[]
   /** Where the source of the program is. */
   source: string
+  /** The release the server runs, such as 0.28.1. */
+  version: string
 }
 /** Where the profile picture of the signed-in person is. The version makes a new picture a new address. */
 export const avatarAddress = (session: Session) => (session.avatar ? `/api/avatar?v=${session.avatar}` : '')
