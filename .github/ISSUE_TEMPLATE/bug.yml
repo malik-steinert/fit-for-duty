@@ -1,0 +1,55 @@
+name: Something does not work
+description: The app does something else than it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not attach your database, an export or a screenshot of your own entries: they hold your diary, and an issue is public.
+        A vulnerability is reported privately, see SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: The steps that lead to it, as far as you know them.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The tag of the image or the release you run, such as 0.28.0. With the tag 0, the day you last pulled it.
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How is it installed?
+      options:
+        - Docker
+        - Without Docker, as a service
+        - Built from the source
+    validations:
+      required: true
+  - type: dropdown
+    id: database
+    attributes:
+      label: Database
+      options:
+        - SQLite
+        - MariaDB
+        - MySQL
+        - PostgreSQL
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      description: If it is about what you see, such as Safari on an iPhone.
+  - type: textarea
+    id: log
+    attributes:
+      label: What the log says
+      description: The lines around the moment it happened, from `docker compose logs fit-for-duty` or `journalctl -u fit-for-duty`. Please read them before you paste them.
+      render: text

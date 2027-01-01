@@ -29,9 +29,12 @@ catalogues.
 
 ## Release
 
+A release starts in [`CHANGELOG.md`](../CHANGELOG.md): the heading `## Unreleased` becomes `## 1.2.3 (2027-01-31)`,
+and a tag without such a section publishes nothing. The release on GitHub takes its text from there.
+
 A tag `v1.2.3` on GitHub runs the gate there against all four databases, boots the image once and publishes it as
 `:1.2.3` and `:1` ([check.yml](../.github/workflows/check.yml)). It also sets the app up with Docker and installs the program as a service, each by running the lines
-of [Installing and running](install.md) themselves (`dev/test-compose.sh`, `dev/test-service.sh`), and attaches the
+of [Installing and running](install.md) themselves (`dev/test-compose.sh`, `dev/test-service.sh`) on amd64 and on arm64, and attaches the
 archives for the second way to a release (`deploy/archive.py`). The same by hand, on Debian or Ubuntu (amd64) without Docker or root:
 
 ```sh

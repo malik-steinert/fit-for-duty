@@ -76,6 +76,7 @@ Other databases, every setting, updates and backups: [Installing and running](do
 | [Estimates by a model, and barcodes](docs/estimates.md) | bring your own LLM, its costs, Open Food Facts |
 | [Access keys and the API](docs/api.md) | Home Assistant, scripts, agents |
 | [Development](docs/development.md) | building, testing, releasing |
+| [Changelog](CHANGELOG.md) | what changed from one release to the next, and what to do before an update |
 
 ## Contributing
 

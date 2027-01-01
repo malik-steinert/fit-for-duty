@@ -1,0 +1,19 @@
+name: An idea
+description: Something the app could do, or do better.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fit for Duty is a diary and not a coach, and it works without a model. The README says what it leaves out on purpose, under "Good to know".
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The situation you are in, rather than the feature you have in mind. There may be more than one way to help.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?

@@ -215,3 +215,93 @@ func TestTheSetupWithDockerIsRunAsItIsWritten(t *testing.T) {
 		t.Errorf("the workflow must run dev/test-compose.sh, and before dev/test-service.sh (at %d and %d)", docker, unit)
 	}
 }
+
+// A project that rests for a while must still learn of a vulnerability: updates of everything it is built from are
+// proposed by themselves, and the gate runs once a week without anybody pushing.
+func TestTheProjectIsLookedAfterWhileNobodyWorksOnIt(t *testing.T) {
+	watched := map[string]string{} // ecosystem: directory
+	for _, entry := range regexp.MustCompile(`(?m)^  - package-ecosystem: (\S+)\n    directory: (\S+)\n    schedule:\n      interval: weekly$`).FindAllStringSubmatch(read(t, ".github/dependabot.yml"), -1) {
+		watched[entry[1]] = entry[2]
+	}
+	// Each file that names what the project is built from, and where Dependabot has to look for it.
+	for ecosystem, place := range map[string][2]string{"gomod": {"go.mod", "/"}, "npm": {"ui/package-lock.json", "/ui"}, "github-actions": {".github/workflows/check.yml", "/"}} {
+		if read(t, place[0]); watched[ecosystem] != place[1] {
+			t.Errorf("nothing watches %s in %s, where %s is (watched: %v)", ecosystem, place[1], place[0], watched)
+		}
+	}
+	workflow := read(t, ".github/workflows/check.yml")
+	if !regexp.MustCompile(`(?m)^  schedule:\n    - cron: '\d+ \d+ \* \* \d'`).MatchString(workflow) {
+		t.Error("the gate does not run by itself once a week")
+	}
+}
+
+// The image and the archive are published for arm64 as well, so they are run on such a machine before anything is
+// published: the archive built from this commit, and the setup with Docker.
+func TestBothArchitecturesAreRunBeforeAnythingIsPublished(t *testing.T) {
+	workflow := read(t, ".github/workflows/check.yml")
+	job := func(name string) string {
+		found := regexp.MustCompile(`(?ms)^  ` + name + `:\n(.*?)(^  \S|\z)`).FindStringSubmatch(workflow)
+		if found == nil {
+			t.Fatalf("the workflow has no job %s", name)
+		}
+		return found[1]
+	}
+	arm := job("arm64")
+	for _, line := range []string{"    needs: check\n", "    runs-on: ubuntu-24.04-arm\n", "run: dev/test-compose.sh\n", `run: dev/test-service.sh "$RUNNER_TEMP/archives/fit-for-duty-linux-arm64.tar.gz"` + "\n", `[ "$(uname -m)" = aarch64 ]`} {
+		if !strings.Contains(arm, line) {
+			t.Errorf("the job arm64 lacks %q", line)
+		}
+	}
+	for _, publishing := range []string{"publish", "release"} {
+		if !strings.Contains(job(publishing), "    needs: [check, arm64]\n") {
+			t.Errorf("the job %s does not wait for both architectures", publishing)
+		}
+	}
+	// The arm64 job gets the archive from the first one, on every run and not only for a tag.
+	upload := regexp.MustCompile(`(?m)^      - (if: .*\n        )?uses: actions/upload-artifact@\S+ # \S+\n        with:\n          name: archives$`).FindStringSubmatch(job("check"))
+	if upload == nil || upload[1] != "" {
+		t.Errorf("the archives are not handed on for every run: %q", upload)
+	}
+}
+
+// Whoever updates wants to know what changed and whether there is something to do: every release carries the
+// section of CHANGELOG.md for its version, and a tag without one publishes nothing.
+func TestAReleaseSaysWhatChanged(t *testing.T) {
+	workflow, gate := read(t, ".github/workflows/check.yml"), read(t, "check.sh")
+	if !strings.Contains(gate, "\ndev/notes.py --check") {
+		t.Error("the gate does not read CHANGELOG.md")
+	}
+	written := strings.Index(workflow, `dev/notes.py "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/notes/notes.md"`)
+	if written < 0 || written > strings.Index(workflow, "\n  publish:\n") {
+		t.Error("the first job does not write the notes of the version, so a tag without them could be published")
+	}
+	if !strings.Contains(workflow, `--notes-file "$RUNNER_TEMP/notes/notes.md"`) || strings.Contains(workflow, "--notes \"") {
+		t.Error("the release does not take its text from the notes")
+	}
+	if newest := regexp.MustCompile(`(?m)^## (\d+\.\d+\.\d+) \(\d{4}-\d\d-\d\d\)$`).FindStringSubmatch(read(t, "CHANGELOG.md")); newest == nil {
+		t.Error("CHANGELOG.md has no released version")
+	}
+}
+
+// What a stranger is pointed to exists: the place for a private report is the one SECURITY.md describes.
+func TestIssuesAndReportsLeadSomewhere(t *testing.T) {
+	config := read(t, ".github/ISSUE_TEMPLATE/config.yml")
+	if !strings.Contains(config, "    url: "+sourceURL+"/security/advisories/new\n") {
+		t.Errorf("a vulnerability is not sent to the private report of %s", sourceURL)
+	}
+	if !strings.Contains(read(t, "SECURITY.md"), "Report a vulnerability") {
+		t.Error("SECURITY.md no longer names the private report the issue chooser links to")
+	}
+	for _, form := range []string{"bug.yml", "idea.yml"} {
+		text := read(t, ".github/ISSUE_TEMPLATE/"+form)
+		for _, key := range []string{"name: ", "description: ", "body:\n"} {
+			if !strings.Contains(text, "\n"+key) && !strings.HasPrefix(text, key) {
+				t.Errorf("%s lacks %q, and GitHub shows a form only with it", form, key)
+			}
+		}
+	}
+	if !strings.Contains(read(t, ".github/pull_request_template.md"), "I agree to the terms of a contribution in CONTRIBUTING.md.") ||
+		!strings.Contains(read(t, "CONTRIBUTING.md"), "*I agree to the terms of a contribution in\nCONTRIBUTING.md.*") {
+		t.Error("a pull request does not ask for the sentence CONTRIBUTING.md asks for")
+	}
+}

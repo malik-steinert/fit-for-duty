@@ -5,6 +5,7 @@ cd "$(dirname "$0")"
 
 (cd ui && npm ci --ignore-scripts --no-fund --no-audit && npm audit --audit-level=high && npm test && npm run build)
 dev/licenses.py --check # what the binary is made of, see THIRD_PARTY_LICENSES.md
+dev/notes.py --check # what a release will say, see CHANGELOG.md
 
 unformatted=$(gofmt -l .)
 [ -z "$unformatted" ] || { echo "gofmt: $unformatted" >&2; exit 1; }
