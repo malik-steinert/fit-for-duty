@@ -16,6 +16,11 @@ updates:
     groups:
       interface:
         patterns: ['*']
+    ignore:
+      # vue-tsc 3.4 cannot run with TypeScript 7 (it asks for typescript/lib/tsc, which 7 no longer has). Take this
+      # out when a vue-tsc that can is there.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:

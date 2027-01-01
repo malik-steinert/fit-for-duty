@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import type { BodyLimits, SetKind, WorkoutSet } from './api.ts'
 import { readReading } from './body.ts'
 import { pack, unpack } from './carry.ts'
