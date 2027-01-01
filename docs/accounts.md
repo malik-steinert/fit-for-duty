@@ -33,6 +33,7 @@ The rules behind it:
 
 When the only admin forgot the password, whoever may run the program where the diary lies gives the account a new one:
 
+<!-- tested: reset -->
 ```sh
 docker compose exec fit-for-duty /fit-for-duty reset-password morgan
 ```

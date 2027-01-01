@@ -6,6 +6,7 @@ Databases, settings, updates and backups. Part of the documentation of [Fit for 
 
 You need [`docker-compose.yml`](../docker-compose.yml) and [`.env.example`](../.env.example):
 
+<!-- tested: compose -->
 ```sh
 mkdir fit-for-duty && cd fit-for-duty
 files=https://raw.githubusercontent.com/malik-steinert/fit-for-duty/main

@@ -178,3 +178,40 @@ func TestTheInterfaceChecksNamesAndPasswordsByTheRulesOfTheServer(t *testing.T) 
 		}
 	}
 }
+
+// The setup with Docker is the first thing somebody tries, so the lines in the docs are run as they are written
+// (dev/test-compose.sh), and the README shows the same lines.
+func TestTheSetupWithDockerIsRunAsItIsWritten(t *testing.T) {
+	block := func(page, name string) string {
+		found := regexp.MustCompile("(?s)<!-- tested: " + name + " -->\n```sh\n(.*?)```").FindStringSubmatch(read(t, page))
+		if found == nil {
+			t.Fatalf("%s has no block marked as tested: %s", page, name)
+		}
+		return found[1]
+	}
+	setup := block("docs/install.md", "compose")
+	if shown := regexp.MustCompile("(?s)\n## Setup\n.*?```sh\n(.*?)```").FindStringSubmatch(read(t, "README.md")); shown == nil || shown[1] != setup {
+		t.Errorf("the README sets up with other lines than docs/install.md, which are the tested ones:\n%v\n%s", shown, setup)
+	}
+	files := strings.Replace(sourceURL, "https://github.com/", "https://raw.githubusercontent.com/", 1) + "/main"
+	for _, line := range []string{"files=" + files + "\n", "$files/docker-compose.yml\n", "$files/.env.example ", "\ndocker compose up -d"} {
+		if !strings.Contains(setup, line) {
+			t.Errorf("the setup lacks %q", line)
+		}
+	}
+	service := regexp.MustCompile(`(?m)^  (\S+):\n    image: `).FindStringSubmatch(read(t, "docker-compose.yml"))
+	if reset := block("docs/accounts.md", "reset"); service == nil || reset != "docker compose exec "+service[1]+" /fit-for-duty reset-password morgan\n" {
+		t.Errorf("the docs reset a password with %q, the service in docker-compose.yml is %v", reset, service)
+	}
+	script, workflow := read(t, "dev/test-compose.sh"), read(t, ".github/workflows/check.yml")
+	for _, run := range []string{"block install.md compose", "block accounts.md reset"} {
+		if !strings.Contains(script, "\n"+run) {
+			t.Errorf("dev/test-compose.sh does not run %q", run)
+		}
+	}
+	// Both ways to install listen on port 8080 of the runner, and the service stays installed: Docker goes first.
+	docker, unit := strings.Index(workflow, "run: dev/test-compose.sh\n"), strings.Index(workflow, "run: dev/test-service.sh ")
+	if docker < 0 || unit < 0 || docker > unit {
+		t.Errorf("the workflow must run dev/test-compose.sh, and before dev/test-service.sh (at %d and %d)", docker, unit)
+	}
+}

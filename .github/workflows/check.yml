@@ -71,6 +71,9 @@ jobs:
           rm "$RUNNER_TEMP/image/initramfs"
       - name: Pack the program for an installation without Docker
         run: deploy/archive.py "$RUNNER_TEMP/archives"
+      # Before the service below, which keeps port 8080.
+      - name: Set it up with Docker, as docs/install.md says
+        run: dev/test-compose.sh
       - name: Install it as a service, as docs/install.md says
         run: dev/test-service.sh "$RUNNER_TEMP/archives/fit-for-duty-linux-amd64.tar.gz"
       - name: Build with the Dockerfile and start it once
