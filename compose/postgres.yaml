@@ -1,0 +1,38 @@
+# Fit for Duty with PostgreSQL. Use this file as your docker-compose.yml, next to a .env made from .env.example
+# (set FFD_DB_PASSWORD there as well). The default with SQLite is docker-compose.yml in the root of the repository.
+name: fit-for-duty
+
+services:
+  fit-for-duty:
+    image: ghcr.io/malik-steinert/fit-for-duty:0
+    container_name: fit-for-duty
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: Etc/UTC # your time zone, such as Europe/Paris: for the log and for counting model usage per day
+      FFD_DB_TYPE: postgres
+      FFD_DB_HOST: db
+    ports:
+      - 8080:8080
+    healthcheck:
+      test: ["CMD", "/fit-for-duty", "healthcheck"]
+      interval: 30s
+      start_period: 60s
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: docker.io/library/postgres:17
+    container_name: fit-for-duty-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fitforduty
+      POSTGRES_USER: fitforduty
+      POSTGRES_PASSWORD: ${FFD_DB_PASSWORD:?set it in .env}
+    volumes:
+      - ./db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "fitforduty", "-d", "fitforduty", "-h", "127.0.0.1"]
+      interval: 10s
+      start_period: 60s

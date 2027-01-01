@@ -1,0 +1,32 @@
+# Fit for Duty as a service, for an installation without Docker. See docs/install.md.
+[Unit]
+Description=Fit for Duty, a diary for food, training and the body
+Documentation=https://github.com/malik-steinert/fit-for-duty
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/fit-for-duty
+# The settings, all of them optional. Read by systemd, so the file can belong to root alone.
+EnvironmentFile=/etc/fit-for-duty.env
+Restart=on-failure
+
+# A user of its own that exists only while the service runs. It may write to /var/lib/fit-for-duty and nowhere else:
+# the diary is the file fit-for-duty.db there, unless FFD_DB_PATH or a database server is set.
+DynamicUser=yes
+StateDirectory=fit-for-duty
+StateDirectoryMode=0700
+WorkingDirectory=%S/fit-for-duty
+
+# It needs the network and its own folder, nothing else of the machine.
+ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

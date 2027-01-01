@@ -1,0 +1,180 @@
+package app
+
+import (
+	"os"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+	"unicode/utf8"
+)
+
+// root is where the module begins, seen from this package: the tests here also read what lies beside the server.
+const root = "../../"
+
+func read(t *testing.T, name string) string {
+	t.Helper()
+	raw, err := os.ReadFile(root + name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(raw)
+}
+
+// Whoever uses the app over a network is told where its source is; the licence asks that of everybody who changes it.
+func TestTheAppSaysWhereItsSourceIs(t *testing.T) {
+	c := newClient(t)
+	var session struct{ Source string }
+	c.do("GET", "/api/session", "", 200, &session)
+	if session.Source != sourceURL || !strings.HasPrefix(sourceURL, "https://") {
+		t.Fatalf("source in the session: %q", session.Source)
+	}
+	// The same place is named where the image is built and where the module is declared. A fork changes all three.
+	if said := regexp.MustCompile(`(?m)^SOURCE = "([^"]+)"`).FindStringSubmatch(read(t, "deploy/image.py")); said == nil || said[1] != sourceURL {
+		t.Errorf("deploy/image.py names %v", said)
+	}
+	if module := strings.Fields(read(t, "go.mod"))[1]; "https://"+module != sourceURL {
+		t.Errorf("go.mod names %s", module)
+	}
+}
+
+func TestTheLicenceComesWithTheSourceAndTheImage(t *testing.T) {
+	if licence := read(t, "LICENSE"); !strings.Contains(licence[:200], "GNU AFFERO GENERAL PUBLIC LICENSE") || !strings.Contains(licence, "Version 3, 19 November 2007") {
+		t.Fatal("LICENSE is not the AGPL, version 3")
+	}
+	image := read(t, "deploy/image.py")
+	for _, file := range []string{"LICENSE", "THIRD_PARTY_LICENSES.md"} {
+		if _, err := os.Stat(root + file); err != nil || !strings.Contains(image, `"`+file+`"`) {
+			t.Errorf("%s: in the tree %v, packed into the image %v", file, err == nil, strings.Contains(image, `"`+file+`"`))
+		}
+	}
+	// The compose files pull the image from where the build pushes it by default.
+	pushed := regexp.MustCompile(`REGISTRY_IMAGE", "([^"]+)"`).FindStringSubmatch(image)
+	for _, file := range []string{"docker-compose.yml", "compose/mariadb.yaml", "compose/postgres.yaml"} {
+		if pushed == nil || !strings.Contains(read(t, file), "image: "+pushed[1]+":") {
+			t.Errorf("%s does not pull %v", file, pushed)
+		}
+	}
+}
+
+// The image can be built in two ways: deploy/image.py makes the published one, the Dockerfile is for those who build
+// with Docker. What the two say about the image must be the same.
+func TestTheDockerfileBuildsWhatIsPublished(t *testing.T) {
+	docker, image := read(t, "Dockerfile"), read(t, "deploy/image.py")
+	// Everything after the last FROM describes the image itself.
+	last := docker[strings.LastIndex(docker, "\nFROM "):]
+	one := func(pattern, text string) string {
+		t.Helper()
+		found := regexp.MustCompile(pattern).FindStringSubmatch(text)
+		if found == nil {
+			t.Fatalf("nothing matches %s", pattern)
+		}
+		return found[1]
+	}
+	env := strings.Fields(one(`(?m)^ENV (.+)$`, last))
+	published := regexp.MustCompile(`"([A-Z_]+=[^"]*)"`).FindAllStringSubmatch(one(`"Env": \[([^\]]+)\]`, image), -1)
+	if len(env) != len(published) || len(env) == 0 {
+		t.Fatalf("Dockerfile sets %v, deploy/image.py %v", env, published)
+	}
+	for i, setting := range published {
+		if env[i] != setting[1] {
+			t.Errorf("Dockerfile sets %s where deploy/image.py sets %s", env[i], setting[1])
+		}
+	}
+	for what, both := range map[string][2]string{
+		"entrypoint": {one(`(?m)^ENTRYPOINT (.+)$`, last), one(`"Entrypoint": (\[[^\]]+\])`, image)},
+		"folder":     {one(`(?m)^WORKDIR (.+)$`, last), one(`"WorkingDir": "([^"]+)"`, image)},
+		"volume":     {one(`(?m)^VOLUME (.+)$`, last), one(`"Volumes": \{"([^"]+)"`, image)},
+		"port":       {one(`(?m)^EXPOSE (.+)$`, last) + "/tcp", one(`"ExposedPorts": \{"([^"]+)"`, image)},
+		"source":     {one(`org\.opencontainers\.image\.source="([^"]+)"`, last), sourceURL},
+		"licence":    {one(`org\.opencontainers\.image\.licenses="([^"]+)"`, last), one(`"org\.opencontainers\.image\.licenses": "([^"]+)"`, image)},
+	} {
+		if both[0] != both[1] {
+			t.Errorf("%s: Dockerfile %s, deploy/image.py %s", what, both[0], both[1])
+		}
+	}
+	// The files deploy/image.py packs are the ones the Dockerfile copies.
+	for _, file := range []string{"LICENSE THIRD_PARTY_LICENSES.md /image/licenses/", "/image/config", "/image/etc/ssl/certs", "-o /image/fit-for-duty"} {
+		if !strings.Contains(docker, file) {
+			t.Errorf("the Dockerfile lacks %s", file)
+		}
+	}
+	// Both compile with the Go the module asks for.
+	wanted := strings.Join(strings.Split(one(`(?m)^go (\S+)$`, read(t, "go.mod")), ".")[:2], ".")
+	if got := one(`golang:(\d+\.\d+)`, docker); got != wanted {
+		t.Errorf("the Dockerfile compiles with Go %s, go.mod asks for %s", got, wanted)
+	}
+}
+
+// Without Docker the program is one file, installed as a service by a few lines in docs/install.md. Those lines, the
+// archive of a release and the service must agree on what the files are called and where they go.
+func TestTheServiceRunsWhatTheDocsInstallFromTheArchive(t *testing.T) {
+	docs, unit, archive := read(t, "docs/install.md"), read(t, "deploy/fit-for-duty.service"), read(t, "deploy/archive.py")
+	packed := map[string]bool{}
+	for _, name := range regexp.MustCompile(`(?m)^    "([^"]+)": `).FindAllStringSubmatch(archive, -1) {
+		packed[name[1]] = true
+	}
+	installed := map[string]string{} // where each file of the archive goes
+	for _, line := range regexp.MustCompile(`(?m)^sudo install -m \d+ (\S+) (\S+)`).FindAllStringSubmatch(docs, -1) {
+		if !packed[line[1]] {
+			t.Errorf("the docs install %s, which the archive does not hold (it holds %v)", line[1], packed)
+		}
+		target := line[2]
+		if strings.HasSuffix(target, "/") {
+			target += line[1]
+		}
+		installed[line[1]] = target
+	}
+	if len(installed) != 3 {
+		t.Fatalf("the docs install %v", installed)
+	}
+	for setting, file := range map[string]string{"ExecStart": "fit-for-duty", "EnvironmentFile": "fit-for-duty.env"} {
+		found := regexp.MustCompile(`(?m)^` + setting + `=(\S+)$`).FindStringSubmatch(unit)
+		if found == nil || found[1] != installed[file] {
+			t.Errorf("%s of the service is %v, the docs put %s at %s", setting, found, file, installed[file])
+		}
+	}
+	if installed["fit-for-duty.service"] != "/etc/systemd/system/fit-for-duty.service" {
+		t.Errorf("the service goes to %s", installed["fit-for-duty.service"])
+	}
+	// The diary lies where the service may write: its state directory, and nowhere a setting has to name.
+	state := regexp.MustCompile(`(?m)^StateDirectory=(\S+)$`).FindStringSubmatch(unit)
+	if state == nil || !strings.Contains(unit, "\nWorkingDirectory=%S/"+state[1]+"\n") || !strings.Contains(docs, "/var/lib/"+state[1]+"/fit-for-duty.db") { // %S is /var/lib
+		t.Errorf("state directory %v is not where the service works and where the docs say the diary is", state)
+	}
+	// The archive is fetched under the name it is built with, from the place the app names as its source.
+	if !strings.Contains(docs, "from="+sourceURL+"/releases/latest/download\n") || !strings.Contains(docs, "$from/fit-for-duty-linux-$arch.tar.gz") {
+		t.Errorf("the docs do not fetch the archive from the releases of %s", sourceURL)
+	}
+	if !strings.Contains(archive, `f"fit-for-duty-linux-{arch}"`) || !strings.Contains(unit, "Documentation="+sourceURL+"\n") {
+		t.Error("the archive or the service names another place or another file than the docs")
+	}
+}
+
+// The interface says what is wrong with a name or a password before anything is sent. It must say so by the rules the
+// server applies, or it would refuse what the server takes, or let through what comes back refused.
+func TestTheInterfaceChecksNamesAndPasswordsByTheRulesOfTheServer(t *testing.T) {
+	rules := read(t, "ui/src/account.ts")
+	pattern := regexp.MustCompile(`export const namePattern = /(.+)/\n`).FindStringSubmatch(rules)
+	if pattern == nil || pattern[1] != userName.String() {
+		t.Errorf("a name: the interface has %q, the server %q", pattern, userName)
+	}
+	length := regexp.MustCompile(`export const passwordLength = \{ min: (\d+), max: (\d+) \}`).FindStringSubmatch(rules)
+	if want := []string{strconv.Itoa(minPasswordLen), strconv.Itoa(maxPasswordLen)}; length == nil || !slices.Equal(length[1:], want) {
+		t.Errorf("a password: the interface has %q, the server %v", length, want)
+	}
+	// The same verdict on the same names, read the way each side reads them.
+	for name, fine := range map[string]bool{"morgan": true, " Morgan ": true, "7of9": true, "j.doe@example.org": true, strings.Repeat("a", 64): true,
+		"": false, ".morgan": false, "mor gan": false, "jörg": false, strings.Repeat("a", 65): false} {
+		if userName.MatchString(strings.ToLower(strings.TrimSpace(name))) != fine {
+			t.Errorf("the name %q: the server takes it: %v, ui/src/account.test.ts expects the opposite", name, !fine)
+		}
+	}
+	for password, fine := range map[string]bool{strings.Repeat("a", 10): true, strings.Repeat("a", 9): false, strings.Repeat("🖖", 10): true, strings.Repeat("🖖", 9): false,
+		strings.Repeat(" ", 10): true, strings.Repeat("a", 200): true, strings.Repeat("a", 201): false} {
+		if validPassword(password) != fine {
+			t.Errorf("a password of %d characters: the server takes it: %v, ui/src/account.test.ts expects the opposite", utf8.RuneCountInString(password), !fine)
+		}
+	}
+}

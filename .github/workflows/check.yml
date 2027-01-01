@@ -1,0 +1,142 @@
+# The gate of check.sh on every push and pull request, against all four databases, plus the image booted once.
+# A tag v1.2.3 publishes that image as ghcr.io/OWNER/REPO:1.2.3 and :1, and the program for an installation without
+# Docker as a release. Nothing here needs a stored secret.
+name: check
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: test
+        ports: ['3307:3306']
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test
+        ports: ['3308:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -ptest"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: root
+          POSTGRES_PASSWORD: test
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U root"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Gate
+        env:
+          FFD_TEST_MARIADB: 127.0.0.1:3307
+          FFD_TEST_MYSQL: 127.0.0.1:3308
+          FFD_TEST_POSTGRES: 127.0.0.1:5433
+        run: ./check.sh
+      - name: Build the image
+        run: deploy/image.py build "$RUNNER_TEMP/image"
+      - name: Boot the image in a throwaway VM
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -q --yes --no-install-recommends qemu-system-x86 busybox-static
+          sudo chmod +r /boot/vmlinuz-*
+          dev/test-image.py "$RUNNER_TEMP/image"
+          rm "$RUNNER_TEMP/image/initramfs"
+      - name: Pack the program for an installation without Docker
+        run: deploy/archive.py "$RUNNER_TEMP/archives"
+      - name: Install it as a service, as docs/install.md says
+        run: dev/test-service.sh "$RUNNER_TEMP/archives/fit-for-duty-linux-amd64.tar.gz"
+      - name: Build with the Dockerfile and start it once
+        run: |
+          docker build -t fit-for-duty:check .
+          docker run -d --name check fit-for-duty:check
+          for i in $(seq 30); do docker exec check /fit-for-duty healthcheck && break; sleep 1; done
+          docker exec check /fit-for-duty healthcheck
+          docker logs check
+          docker rm -f check
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: ${{ runner.temp }}/image
+          retention-days: 7
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: archives
+          path: ${{ runner.temp }}/archives
+          retention-days: 7
+
+  # Only this job may write packages, and it runs nothing but the upload of what the job above built and tested.
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+          path: ${{ runner.temp }}/image
+      - name: Push
+        env:
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          REGISTRY_IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}" deploy/image.py push "$RUNNER_TEMP/image" "$version" "${version%%.*}"
+
+  # Only this job may write releases, and it runs nothing but the upload of what the first job built and tested.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: archives
+          path: ${{ runner.temp }}/archives
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          notes="Container image: ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_REF_NAME#v}. Without Docker: the archives below, see docs/install.md."
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes "$notes" || true # it may be there from an earlier run
+          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP"/archives/* --clobber

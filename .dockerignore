@@ -1,0 +1,17 @@
+# Only what the Dockerfile copies is needed; keep diaries, secrets and build leftovers out of the build context.
+.git
+.github
+.env
+*.db
+*.db-*
+*.before-v*
+docs
+dev
+deploy
+compose
+ui/node_modules
+internal/app/dist/*
+!internal/app/dist/.gitkeep
+fit-for-duty
+fit-for-duty-a*64
+**/__pycache__

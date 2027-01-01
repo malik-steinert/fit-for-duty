@@ -1,0 +1,348 @@
+/* Mobile first: one column of cards on a tinted ground, thumb-reachable dock. Colours come in light/dark pairs. */
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(oklch(0.955 0.009 240), oklch(0.165 0.018 258));
+  --card: light-dark(oklch(0.997 0.002 240), oklch(0.225 0.02 258));
+  --well: light-dark(oklch(0.968 0.007 240), oklch(0.185 0.018 258));
+  --ink: light-dark(oklch(0.24 0.03 255), oklch(0.95 0.008 240));
+  --soft: light-dark(oklch(0.45 0.03 250), oklch(0.76 0.022 245));
+  --line: light-dark(oklch(0.895 0.012 245), oklch(0.32 0.02 258));
+  /* Each area has its colour, wherever it shows up: food, training, body. Gold is for what goes over, red only for errors. */
+  --food: light-dark(oklch(0.5 0.09 212), oklch(0.79 0.1 203));
+  --food-soft: light-dark(oklch(0.72 0.08 208), oklch(0.58 0.08 210));
+  --train: light-dark(oklch(0.66 0.15 50), oklch(0.8 0.12 58));
+  --on-train: light-dark(oklch(0.2 0.04 50), oklch(0.18 0.03 250));
+  --body: light-dark(oklch(0.58 0.13 278), oklch(0.77 0.11 280));
+  --over: light-dark(oklch(0.76 0.13 85), oklch(0.82 0.12 88));
+  --bad: light-dark(oklch(0.48 0.16 28), oklch(0.77 0.12 28));
+  /* What can be pressed has the colour of the first area. */
+  --accent: var(--food);
+  --on-accent: light-dark(oklch(0.99 0 0), oklch(0.18 0.03 250));
+  /* A card lifts off by a shadow in the light and by an edge in the dark. */
+  --lift: 0 1px 2px light-dark(oklch(0.3 0.05 255 / 0.08), transparent), 0 0 0 1px light-dark(transparent, var(--line));
+  font: 1.0625rem/1.45 'Figtree Variable', sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: var(--ground);
+  color: var(--ink);
+}
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; -webkit-tap-highlight-color: transparent; }
+/* --top is where the first row begins; the account button is placed by it, so that the two cannot drift apart. */
+main { --top: max(0.75rem, env(safe-area-inset-top)); position: relative; display: grid; gap: 0.7rem; align-content: start; max-width: 62rem; margin: auto; padding: var(--top) 0.95rem 7.5rem; }
+h1, h2, h3, p, ol, ul, dl, dd { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+h2 { font-size: 1.0625rem; font-weight: 650; }
+small { font-size: 0.875em; font-weight: 400; color: var(--soft); }
+
+button, input, select { font: inherit; color: inherit; }
+button { min-height: 2.75rem; border: 0; background: none; padding: 0 0.75rem; border-radius: 99rem; cursor: pointer; }
+button:disabled { opacity: 0.35; cursor: default; }
+:focus-visible { outline: 0.15rem solid var(--accent); outline-offset: 0.1rem; }
+.primary { background: var(--accent); color: var(--on-accent); font-weight: 650; }
+.primary:hover:enabled { filter: brightness(1.08); }
+.quiet { color: var(--accent); font-weight: 600; }
+.quiet:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.danger, .error { color: var(--bad); }
+.error button { text-decoration: underline; }
+.hint, .empty { color: var(--soft); font-size: 0.9375rem; }
+/* What is wrong with the field above it, said beside it while it is being filled in. */
+.problem { margin-top: -0.45rem; color: var(--bad); font-size: 0.8125rem; }
+
+/* --- The pieces every view is made of --- */
+.card { min-width: 0; padding: 0.95rem; border-radius: 1.05rem; background: var(--card); box-shadow: var(--lift); }
+.stack { display: grid; gap: 0.7rem; }
+.food { --area: var(--food); }
+.train { --area: var(--train); }
+.body { --area: var(--body); }
+/* The label of an area: a short rounded bar in its colour, then its name. What stands at the other end belongs to it. */
+.cap { display: flex; align-items: center; gap: 0.6rem; min-height: 1.5rem; color: var(--soft); }
+.cap::before { content: ''; flex: none; width: 1.55rem; height: 0.55rem; border-radius: 99rem; background: var(--area, var(--food)); }
+.cap > :first-child { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; }
+.cap > :last-child:not(:first-child) { margin-left: auto; font-size: 0.9375rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink); white-space: nowrap; }
+.cap > .quiet:last-child { min-height: 2.75rem; margin-top: -0.65rem; margin-bottom: -0.65rem; padding: 0; color: var(--accent); }
+/* One of a few, all in view: the chosen one lies on top like a card. */
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 0.25rem; border-radius: 99rem; background: var(--line); }
+.seg button { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.4rem; padding: 0 0.4rem; font-weight: 600; color: var(--soft); }
+.seg [aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: var(--lift); }
+.seg [class][aria-pressed='true']::before { content: ''; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--area); }
+.seg.small button { min-height: 2.15rem; font-size: 0.9375rem; }
+
+.days { display: flex; align-items: center; gap: 0.25rem; min-height: 2.95rem; margin: 0 2.75rem 0 -0.5rem; }
+.days label { position: relative; flex: 1; display: flex; justify-content: center; align-items: baseline; gap: 0.4rem; padding: 0.6rem 0; }
+.days label span { color: var(--soft); }
+.days input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.days label:focus-within { outline: 0.15rem solid var(--accent); border-radius: 0.7rem; }
+.step { font-size: 1.75rem; line-height: 1; width: 2.75rem; padding: 0 0 0.2rem; color: var(--accent); }
+.title { display: flex; align-items: center; min-height: 2.95rem; margin-right: 2.75rem; font-size: 1.25rem; font-weight: 700; }
+.columns { display: grid; gap: 0.7rem; }
+.col { display: contents; }
+
+/* --- The day --- */
+h1 { font-size: 2.85rem; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em; }
+h1 small { font-size: 1.0625rem; letter-spacing: 0; white-space: nowrap; }
+.card h1 { margin-top: 0.7rem; }
+.card h1 + .hint { margin-top: 0.3rem; }
+/* A best set is words and numbers, so it stands a size smaller than a single number. */
+h1.reached { font-size: 2rem; line-height: 1.15; letter-spacing: -0.01em; }
+/* One segment per meal on a track that is the goal. */
+.daybar { position: relative; display: flex; gap: 3px; height: 1.05rem; margin: 0.85rem 0 0.4rem; border-radius: 99rem; background: var(--line); overflow: hidden; }
+.daybar span { background: var(--food); min-width: 1px; transition: width 0.25s ease-out; }
+.daybar span:nth-child(even) { background: var(--food-soft); }
+.daybar i { position: absolute; top: 0; bottom: 0; width: 0.2rem; margin-left: -0.1rem; background: var(--ink); outline: 2px solid var(--card); }
+.ends { display: flex; justify-content: space-between; gap: 0.5rem; color: var(--soft); font-size: 0.875rem; }
+.trio, .nutrients { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7rem 0.5rem; margin-top: 0.85rem; padding-top: 0.8rem; border-top: 1px solid var(--line); }
+.trio dt, .nutrients dt { display: flex; align-items: center; gap: 0.35rem; color: var(--soft); font-size: 0.8125rem; }
+.trio dt::before { content: ''; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--area, var(--line)); }
+.trio .net { --area: var(--soft); }
+.trio dd { font-size: 1.2rem; font-weight: 650; white-space: nowrap; }
+.trio dd small { font-size: 0.8125rem; }
+.nutrients b { font-weight: 650; white-space: nowrap; }
+.nutrients span { color: var(--soft); font-size: 0.8125rem; white-space: nowrap; }
+.card > .hint { margin-top: 0.6rem; }
+.card > .hint .quiet { min-height: 2.75rem; padding: 0; }
+.card > .hint .quiet + .quiet { margin-left: 1rem; }
+
+.ledger { margin: 0.4rem 0 -0.5rem; }
+.ledger > li + li, .again li + li { border-top: 1px solid var(--line); }
+.ledger button, .again button { display: flex; align-items: baseline; gap: 0.65rem; width: calc(100% + 1.2rem); margin: 0 -0.6rem; padding: 0.65rem 0.6rem; border-radius: 0.7rem; text-align: left; }
+.ledger button:hover, .again button:hover { background: color-mix(in oklch, var(--accent) 8%, transparent); }
+.ledger time { flex: none; width: 2.6rem; color: var(--soft); font-size: 0.9375rem; }
+.ledger button > span, .again button > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ledger b { font-weight: 650; white-space: nowrap; }
+.ledger .under { display: block; }
+.ledger abbr { text-decoration: none; font-weight: 400; font-size: 0.875em; color: var(--soft); }
+.empty { padding: 0.6rem 0 0; }
+/* What a workout of several exercises consisted of, under its line in the day. */
+.exercises { display: grid; gap: 0.15rem; margin: -0.2rem 0 0.7rem; padding-left: 3.25rem; font-size: 0.9375rem; }
+.exercises small { font-size: inherit; }
+.exercises li { overflow-wrap: anywhere; text-wrap: pretty; }
+/* The weight of the day, with the way it took there. */
+.weight { display: grid; grid-template-columns: 1fr 8.5rem; align-items: end; gap: 0.7rem; width: calc(100% + 1.2rem); min-height: 0; margin: 0.3rem -0.6rem -0.5rem; padding: 0.5rem 0.6rem; border-radius: 0.7rem; text-align: left; }
+.weight:only-of-type { grid-template-columns: 1fr 8.5rem; }
+.weight:hover { background: color-mix(in oklch, var(--accent) 8%, transparent); }
+.weight b { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
+.weight b small { font-size: 0.9375rem; letter-spacing: 0; }
+.weight > span > small { display: block; margin-top: 0.2rem; text-wrap: pretty; }
+.weight svg { width: 100%; height: 2.75rem; overflow: visible; }
+.weight + .ledger { margin-top: 0.9rem; padding-top: 0.2rem; border-top: 1px solid var(--line); }
+
+/* --- The history --- */
+.chart { position: relative; height: 13rem; margin-top: 1rem; padding-right: 2.9rem; touch-action: pan-y; }
+.plot { position: relative; height: 100%; border-bottom: 1px solid var(--line); cursor: pointer; }
+.plot svg { display: block; width: 100%; height: 100%; }
+/* What the heights mean, at the right end of each line. */
+.chart .y { position: absolute; right: 0; width: 2.7rem; text-align: right; font-size: 0.8125rem; line-height: 1; color: var(--soft); transform: translateY(-50%); }
+.chart .y.is-goal { color: var(--ink); font-weight: 650; }
+.grid { stroke: var(--line); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.bar { fill: var(--food); }
+.bar.running { fill: var(--food-soft); }
+.bar.over { fill: var(--over); }
+.train .bar { fill: var(--train); }
+.picked { fill: color-mix(in oklch, var(--area, var(--accent)) 14%, transparent); }
+.goal { stroke: var(--ink); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.trained { fill: var(--train); }
+/* A second, lower value of the days: lighter, so that the upper one leads. */
+.curve.under { opacity: 0.5; }
+.plot i.under { opacity: 0.5; }
+/* Two values that are one measurement, upper over lower. */
+.pair-of { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.5rem; }
+.pair-of span { color: var(--soft); font-size: 1.2rem; }
+.field.shown { margin-bottom: 0.7rem; max-width: 22rem; }
+.curve { fill: none; stroke: var(--area, var(--body)); stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.plot i { position: absolute; width: 0.5rem; height: 0.5rem; margin: -0.25rem 0 0 -0.25rem; border-radius: 50%; background: var(--area, var(--body)); pointer-events: none; }
+.dense .plot i { width: 0.3rem; height: 0.3rem; margin: -0.15rem 0 0 -0.15rem; }
+.ticks { display: flex; justify-content: space-between; padding: 0.3rem 2.9rem 0 0; color: var(--soft); font-size: 0.8125rem; }
+.ticks.week span { flex: 1; text-align: center; }
+.legend { margin-top: 0.5rem; font-size: 0.8125rem; }
+.train > .legend { margin-top: 0.4rem; }
+.legend i { display: inline-block; width: 0.7rem; height: 0.35rem; margin-right: 0.3rem; border-radius: 99rem; background: var(--train); vertical-align: middle; }
+.picked-day { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.picked-day span { color: var(--soft); }
+.picked-day b { font-weight: 600; }
+/* A heading between cards, for what follows as a part of its own. */
+.apart { margin-top: 0.5rem; padding: 0 0.2rem; color: var(--soft); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; }
+.picked-day .whole { color: inherit; white-space: nowrap; }
+.picked-day .quiet { flex: none; padding-right: 0; }
+
+/* The bar spans the window, so that nothing shows beside it on a tablet; its buttons stay within reach of a thumb. */
+.dock { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: 0.5rem;
+  padding: 0.6rem max(0.95rem, calc((100% - 30rem) / 2)) max(0.75rem, env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+.dock button { min-height: 2.85rem; font-weight: 600; color: var(--soft); }
+.dock .primary { color: var(--on-accent); font-weight: 650; }
+.dock [aria-current] { color: var(--ink); font-weight: 650; }
+.notice { position: fixed; inset: auto 1rem calc(5.25rem + env(safe-area-inset-bottom)); display: grid; justify-items: center; pointer-events: none; }
+.notice p { display: flex; align-items: center; gap: 0.5rem; padding: 0.15rem 0.5rem 0.15rem 1.1rem; min-height: 3rem; border-radius: 99rem; background: var(--ink); color: var(--ground); pointer-events: auto; }
+.notice button { font-weight: 650; text-decoration: underline; text-underline-offset: 0.2em; }
+
+/* --- Sheets: a card of cards that comes up from below --- */
+.sheet { width: 100%; max-width: 34rem; max-height: 94dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 1.3rem 1.3rem 0 0; background: var(--ground); color: inherit; overscroll-behavior: contain; }
+.sheet::backdrop { background: oklch(0.15 0.02 250 / 0.5); }
+.sheet > div { display: grid; gap: 0.7rem; padding: 0.5rem 0.95rem max(1.25rem, env(safe-area-inset-bottom)); }
+.sheet header { display: flex; justify-content: space-between; align-items: center; min-height: 2.85rem; }
+.sheet header h2 { font-size: 1.25rem; font-weight: 700; }
+.sheet header .quiet { padding: 0 0.2rem; }
+form { display: grid; gap: 0.7rem; }
+.row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; align-items: end; }
+.row.pair { grid-template-columns: 1fr 1fr; }
+.field { display: grid; gap: 0.25rem; font-size: 0.8125rem; color: var(--soft); min-width: 0; }
+.field input, .field select, textarea, .items input { width: 100%; min-width: 0; height: 2.85rem; padding: 0 0.7rem; font-size: 1.0625rem; color: var(--ink); background: var(--well); border: 1px solid var(--line); border-radius: 0.7rem; }
+.field ::placeholder { color: var(--soft); opacity: 0.8; }
+.with-unit { display: grid; grid-template-columns: 1fr 4.25rem; }
+.with-unit input { border-radius: 0.7rem 0 0 0.7rem; }
+.with-unit select { border-left: 0; border-radius: 0 0.7rem 0.7rem 0; padding: 0 0.4rem; }
+.actions { display: flex; gap: 0.5rem; }
+form .primary, .photo .primary { flex: 1; min-height: 3.05rem; }
+/* How to enter it: three tiles, clearly something else than the choice of the area above them. */
+.methods { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.5rem; }
+/* Four ways do not fit side by side on a phone: two rows of two, each with its sign beside the word. */
+@media (max-width: 30rem) {
+  .methods.four { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .methods.four button { grid-template-columns: auto 1fr; justify-items: start; align-items: center; gap: 0.45rem; min-height: 3rem; padding: 0.4rem 0.65rem; font-size: 0.875rem; text-align: left; }
+}
+.methods button { display: grid; justify-items: center; align-content: center; gap: 0.2rem; min-height: 4rem; padding: 0.5rem 0.2rem; border: 1.5px solid var(--line); border-radius: 0.85rem; background: var(--card); font-size: 0.9375rem; font-weight: 600; line-height: 1.2; color: var(--soft); }
+.methods svg, .pick svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.methods [aria-pressed='true'] { border-color: var(--accent); background: color-mix(in oklch, var(--accent) 9%, var(--card)); color: var(--ink); }
+.methods [aria-pressed='true'] svg { color: var(--accent); }
+/* Opens a card of its own, and looks like it leads somewhere. */
+.choose { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 3.05rem; padding: 0 0.95rem; border-radius: 0.85rem; background: var(--card); box-shadow: var(--lift); font-weight: 600; color: var(--accent); text-align: left; }
+.choose i { font-style: normal; font-size: 1.4rem; line-height: 1; }
+.picking { display: grid; align-content: start; gap: 0.5rem; min-height: 60dvh; }
+.picking small { white-space: nowrap; }
+.compact li:first-child { border-top: 0; }
+/* A field that stands on the ground instead of in a card is as light as a card. */
+.sheet > div > .field :is(input, select), .picking > .field input { background: var(--card); }
+.again.card { padding-top: 0.3rem; padding-bottom: 0.3rem; }
+
+/* One exercise is one card. A set shows what it was last time next to what is entered now. */
+.exercise { display: grid; gap: 0.6rem; margin: 0; border: 0; }
+.row.exercise-name { grid-template-columns: 1.6fr 1fr; }
+.set { display: grid; gap: 0.4rem; align-items: end; }
+.set.few { grid-template-columns: 1.7rem repeat(var(--fields), minmax(0, 1fr)) 2.2rem; }
+.set.few.compare { grid-template-columns: 1.7rem repeat(var(--fields), minmax(0, 1fr)) minmax(0, 1.25fr) 2.2rem; }
+.set.many { grid-template-columns: repeat(3, 1fr); padding-top: 0.5rem; border-top: 1px solid var(--line); }
+.set.few ~ .set.few .field > span, .set.few ~ .set.few .last:not(.line) > span { display: none; }
+.pip { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; margin-bottom: 0.62rem; border-radius: 50%; background: var(--train); color: var(--on-train); font-size: 0.8125rem; font-weight: 700; }
+.set.many .pip { grid-area: 1 / 1 / 2 / 3; margin: 0; align-self: center; }
+.set.many .drop { grid-area: 1 / 3; justify-self: end; }
+.set input { padding: 0 0.5rem; text-align: right; font-weight: 600; }
+.set .note { grid-column: 1 / -1; }
+.set .note input { text-align: left; font-weight: 400; }
+.last { display: grid; gap: 0.25rem; font-size: 0.8125rem; color: var(--soft); min-width: 0; }
+.last em { display: flex; align-items: center; min-height: 2.85rem; padding-left: 0.15rem; font-style: normal; font-size: 0.875rem; line-height: 1.2; text-wrap: balance; }
+.last.line { grid-column: 1 / -1; display: flex; gap: 0.4rem; align-items: baseline; }
+.last.line em { min-height: 0; padding: 0; color: var(--ink); }
+.drop { width: 2.2rem; height: 2.85rem; min-height: 0; padding: 0 0 0.15rem; font-size: 1.4rem; line-height: 1; color: var(--soft); }
+/* A row of small actions. Only the row is laid out this way: a button that is one itself kept its label at its upper edge. */
+div.more { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.more .quiet, button.more { min-height: 2.5rem; padding: 0 0.9rem; border: 1.5px solid var(--line); font-size: 0.9375rem; }
+button.more { justify-self: start; }
+.sheet form > button.more { background: var(--card); }
+
+/* Asking a model: photos or a description go in, a proposal to check comes back. */
+.photo { display: grid; gap: 0.7rem; }
+.photo .actions { justify-content: space-between; align-items: center; }
+.photo > .quiet { justify-self: start; min-height: 2.5rem; padding: 0; }
+/* The number of a barcode with its button, and what was found by it. */
+.number { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; align-items: end; }
+.number button { height: 2.85rem; padding: 0 1rem; border: 1.5px solid var(--line); border-radius: 0.7rem; background: var(--card); font-weight: 600; }
+.number button:disabled { color: var(--soft); }
+.product { display: grid; gap: 0.1rem; }
+.product b { font-weight: 650; overflow-wrap: anywhere; }
+.product span { color: var(--soft); font-size: 0.875rem; }
+.amounts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.amounts button { min-height: 2.75rem; padding: 0 0.9rem; border: 1.5px solid var(--line); border-radius: 0.85rem; background: var(--card); font-weight: 600; }
+.pickers { display: grid; grid-template-columns: 1.5fr 1fr; gap: 0.5rem; }
+.pick { position: relative; display: grid; justify-items: center; align-content: center; gap: 0.25rem; min-height: 4.6rem; padding: 0.5rem; border: 1.5px dashed var(--food-soft); border-radius: 0.85rem; background: var(--well); font-weight: 600; text-align: center; line-height: 1.2; overflow: hidden; }
+.pick svg { width: 1.6rem; height: 1.6rem; color: var(--accent); }
+.pick input { position: absolute; inset: 0; opacity: 0; font-size: 0; cursor: pointer; }
+.pick:focus-within { outline: 0.15rem solid var(--accent); }
+.shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.shots.single { grid-template-columns: 1fr; }
+.shots li { position: relative; }
+.shots img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 0.7rem; }
+.shots.single img { aspect-ratio: auto; max-height: 13rem; }
+.shots button { position: absolute; top: 0.3rem; right: 0.3rem; min-height: 0; width: 2.25rem; height: 2.25rem; padding: 0 0 0.15rem; border-radius: 50%;
+  font-size: 1.4rem; line-height: 1; background: oklch(0.2 0.02 250 / 0.72); color: oklch(0.98 0 0); }
+.items li { display: flex; align-items: center; gap: 0.75rem; padding: 0.35rem 0; }
+.items li + li { border-top: 1px solid var(--line); }
+.items li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.items input { width: 4.5rem; height: 2.75rem; padding: 0 0.6rem; text-align: right; }
+.items label { color: var(--soft); }
+.items b { min-width: 3rem; text-align: right; font-weight: 650; }
+textarea { height: auto; padding: 0.6rem 0.7rem; font: inherit; resize: vertical; }
+
+/* --- Who is signed in --- */
+.login { display: grid; align-content: center; gap: 1.2rem; max-width: 24rem; min-height: 90dvh; padding-bottom: 1rem; }
+.login h1 { font-size: 2.4rem; }
+/* As high as the first row of the view and centred in it. */
+.who { position: absolute; top: var(--top); right: 0.95rem; z-index: 2; display: flex; align-items: center; height: 2.95rem; }
+.avatar { width: 2.5rem; min-height: 2.5rem; padding: 0; border-radius: 50%; background: var(--card); box-shadow: var(--lift); color: var(--accent); font-weight: 700; overflow: hidden; }
+.avatar img, .portrait img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.avatar[aria-expanded='true'] { background: var(--accent); color: var(--on-accent); }
+.menu { position: absolute; top: 3.1rem; right: 0; display: grid; width: max-content; min-width: 14rem; max-width: min(19rem, calc(100vw - 2.5rem)); padding: 0.4rem 0; overflow: hidden;
+  background: var(--card); border: 1px solid var(--line); border-radius: 1.05rem; box-shadow: 0 0.6rem 1.8rem oklch(0.15 0.02 250 / 0.22); }
+.menu .name { padding: 0.5rem 1rem 0.6rem; font-weight: 650; overflow-wrap: anywhere; border-bottom: 1px solid var(--line); }
+.menu .name small { margin-left: 0.35rem; }
+.menu button, .menu a { display: flex; align-items: center; min-height: 2.75rem; text-align: left; padding: 0 1rem; border-radius: 0; color: inherit; text-decoration: none; }
+.menu button:hover, .menu button:focus-visible, .menu a:hover, .menu a:focus-visible { background: color-mix(in oklch, var(--accent) 10%, transparent); outline: 0; }
+.menu .about { padding: 0.55rem 1rem 0.35rem; color: var(--soft); font-size: 0.875rem; overflow-wrap: anywhere; }
+.menu button + .about, .menu a + .about, .menu .about + .about { border-top: 1px solid var(--line); }
+/* The account: every matter is a card. */
+.account-parts { display: grid; gap: 0.7rem; }
+.account-parts > form, .account-parts > .part, .users li { padding: 0.95rem; border-radius: 1.05rem; background: var(--card); box-shadow: var(--lift); }
+.part { display: grid; gap: 0.4rem; justify-items: start; }
+.part > .quiet, a.quiet { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0; text-decoration: none; }
+.part > .field, .part form { justify-self: stretch; }
+.account-parts h3 { font-size: 1.0625rem; font-weight: 650; }
+/* What an action led to: pinned to the lower edge of the sheet, over its content. */
+.said { position: sticky; bottom: max(0.75rem, env(safe-area-inset-bottom)); z-index: 1; min-height: 2.9rem; pointer-events: none; } /* room for one line at the end of the sheet, so that a message there covers nothing */
+.said p { padding: 0.65rem 1.1rem; border-radius: 1.1rem; box-shadow: var(--lift); }
+/* A success comes and goes by itself, so it is laid over the sheet without taking room in it or catching a tap. */
+.said [role='status'] { position: absolute; bottom: 0; left: 50%; translate: -50%; width: max-content; max-width: 100%; background: var(--ink); color: var(--ground); }
+/* An error stays until it is dealt with, so it gets room of its own and covers nothing. */
+.said .error { background: var(--card); border: 1px solid currentColor; pointer-events: auto; }
+.account-parts h4 { margin-top: 0.35rem; color: var(--soft); font-size: 0.8125rem; font-weight: 600; }
+.spent > :is(.seg, .trio, ul, .empty) { justify-self: stretch; }
+.spent .trio { margin-top: 0.2rem; }
+.spent li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.9rem; padding: 0.4rem 0; overflow-wrap: anywhere; }
+.spent li + li { border-top: 1px solid var(--line); }
+.spent li b { font-weight: 600; }
+.spent li span { color: var(--soft); font-size: 0.875rem; }
+.portrait { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem 0.9rem; justify-self: stretch; }
+.portrait span { flex: none; display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; overflow: hidden; background: var(--well); border: 1px solid var(--line); color: var(--accent); font-size: 1.5rem; font-weight: 700; }
+.portrait label, label.file { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; }
+.portrait label input, label.file input { position: absolute; inset: 0; opacity: 0; font-size: 0; cursor: pointer; }
+.portrait label:focus-within, label.file:focus-within { outline: 0.15rem solid var(--accent); outline-offset: 0.1rem; border-radius: 0.4rem; }
+.portrait label.off, label.file.off { opacity: 0.35; }
+/* Two things to do with the same data, side by side. */
+.choices { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1.4rem; }
+.choices .quiet { min-height: 2.75rem; padding: 0; }
+label.file { justify-self: start; }
+/* A key for another program, shown once: the key itself, and a request that uses it. */
+.token { display: grid; justify-items: start; justify-self: stretch; }
+.token code { justify-self: stretch; padding: 0.7rem; font: 600 0.9375rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; background: var(--well); border: 1px solid var(--line); border-radius: 0.7rem; user-select: all; }
+.token button { min-height: 2.75rem; padding: 0; }
+.fresh pre { justify-self: stretch; padding: 0.6rem 0.7rem; font: 0.8125rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--well); border-radius: 0.7rem; user-select: all; }
+/* What a file holds, kind by kind. */
+.tallies { display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 1rem; }
+.tallies dt { color: var(--soft); }
+.tallies dd { font-weight: 600; }
+.portrait button { padding: 0; }
+.users { display: grid; gap: 0.7rem; }
+.users li { display: grid; gap: 0.4rem; }
+.users .actions { flex-wrap: wrap; margin-left: -0.75rem; }
+.users form { padding-top: 0.25rem; }
+.confirm { display: grid; gap: 0.6rem; }
+.bad { background: var(--bad); }
+.check { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; }
+.check input { width: 1.35rem; height: 1.35rem; accent-color: var(--accent); }
+
+@media (min-width: 48rem) {
+  main { --top: 1.5rem; }
+  .columns { grid-template-columns: 1fr 1fr; align-items: start; }
+  .col { display: grid; gap: 0.7rem; align-content: start; }
+  h1 { font-size: 3.4rem; }
+  .chart { height: 18rem; }
+  .sheet { margin: auto; border-radius: 1.3rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -1,0 +1,10 @@
+node_modules/
+/internal/app/dist/*
+!/internal/app/dist/.gitkeep
+/fit-for-duty
+/fit-for-duty-a*64
+.env
+*.db
+*.db-*
+*.before-v*
+__pycache__/
