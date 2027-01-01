@@ -1,0 +1,25 @@
+# Fit for Duty with SQLite: one container, the diary is one file in ./config. Enough for a household.
+#   cp .env.example .env && chmod 600 .env    (set FFD_USER and FFD_PASSWORD)
+#   docker compose up -d                      (http://localhost:8080)
+# With MariaDB or PostgreSQL instead: take compose/mariadb.yaml or compose/postgres.yaml as your docker-compose.yml.
+name: fit-for-duty
+
+services:
+  fit-for-duty:
+    image: ghcr.io/malik-steinert/fit-for-duty:0
+    # build: . # builds the image from this source instead of pulling it: docker compose up -d --build
+    container_name: fit-for-duty
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PUID: 1000 # owner of ./config, see: id
+      PGID: 1000
+      TZ: Etc/UTC # your time zone, such as Europe/Paris: for the log and for counting model usage per day
+    volumes:
+      - ./config:/config
+    ports:
+      - 8080:8080
+    healthcheck:
+      test: ["CMD", "/fit-for-duty", "healthcheck"]
+      interval: 30s
+      start_period: 60s
