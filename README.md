@@ -24,6 +24,8 @@ bookkeeper.
   required; protein, carbohydrates, sugar, fat and caffeine are optional.
 - **Workouts.** Sets for strength, cardio, functional training and anything else. Log a gym visit exercise by
   exercise and see what you did last time next to each field.
+- **For people on insulin.** Switched on in the account, each meal shows its carbohydrate units and its fat-protein
+  units, in the day and while you enter a food. The app names no dose.
 - **Body.** Weight, waist, blood pressure, resting pulse, temperature and body fat.
 - **The day and the history.** What you ate against your goal, what you burned, and the difference. 7, 30 or 90
   days of energy, body values, workouts and the progress of each exercise.

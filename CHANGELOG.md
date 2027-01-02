@@ -3,6 +3,23 @@
 What changed from one release to the next, newest first, for those who run Fit for Duty. Each release on GitHub
 carries its section. A line under "Before you update" means there is something to do.
 
+## 0.29.0 (2027-01-02)
+
+Before you update:
+
+- The update changes the database. With SQLite the app keeps a copy of the file from before beside it; with a
+  database server, make a backup first.
+
+New:
+
+- For people who work out insulin for their meals: a setting in the account shows the carbohydrate units (of 10 or
+  12 g) and the fat-protein units of each meal, in the day and while a food is entered. What is logged within half
+  an hour counts as one meal. It is off until somebody chooses it, and the app names no dose.
+
+Fixed:
+
+- A day with unknown values no longer gets wider than the screen: "at least" may stand above its number.
+
 ## 0.28.1 (2027-01-01)
 
 - The avatar menu says which version runs, as do `fit-for-duty version` and `/healthz`.

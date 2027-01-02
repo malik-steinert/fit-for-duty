@@ -5,6 +5,7 @@ import { api, avatarAddress, type Imported, type Session, type User } from './ap
 import { readHeight } from './body'
 import { toField } from './format'
 import { catalogs, detected, followChoice, t, type Language } from './i18n'
+import { type CarbUnit } from './insulin'
 import { portrait } from './photo'
 import CheckedField from './CheckedField.vue'
 import Said from './Said.vue'
@@ -106,6 +107,13 @@ const setLanguage = (chosen: string) =>
     followChoice(chosen)
     emit('changed')
   }, () => t.account.languageChanged)
+
+/** Empty shows nothing of it, which is what everybody has who does not work out insulin. */
+const setCarbUnit = (chosen: string) =>
+  attempt(async () => {
+    await api.setCarbUnit(chosen as '' | CarbUnit)
+    emit('changed')
+  }, () => t.insulin.saved)
 
 function changeOwn() {
   tried.own = true
@@ -211,6 +219,16 @@ const labels = (user: User) =>
           <p class="hint">{{ t.account.basicsHint }}</p>
           <button class="primary" :disabled="busy">{{ t.common.save }}</button>
         </form>
+
+        <div class="part">
+          <h3 id="insulin">{{ t.insulin.heading }}</h3>
+          <label class="field">
+            <select aria-labelledby="insulin" :value="session.carb_unit" :disabled="busy" @change="setCarbUnit(($event.target as HTMLSelectElement).value)">
+              <option v-for="(name, unit) in t.insulin.choices" :key="unit" :value="unit">{{ name }}</option>
+            </select>
+          </label>
+          <p class="hint">{{ t.insulin.hint }}</p>
+        </div>
 
         <p v-if="!session.login" class="hint">{{ t.account.proxy }}</p>
         <template v-else>

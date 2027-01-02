@@ -11,8 +11,8 @@ without the password and without a browser:
 curl -H "Authorization: Bearer ffd_…" https://fit.example/api/days/2026-12-29
 ```
 
-- A key **reads** the whole diary of its owner, as it appears in the export: food, workouts, body values, goals, and the
-  body settings. If it was created with write access, it also **writes**: it adds, changes and deletes entries, workouts and
+- A key **reads** the whole diary of its owner, as it appears in the export: food, workouts, body values, goals, the
+  body settings and the unit chosen for insulin. If it was created with write access, it also **writes**: it adds, changes and deletes entries, workouts and
   measurements and sets goals.
 - A key changes nothing else and reaches nothing else: not the account or its password, not the settings or the
   profile picture, not other keys, not the model, the barcode lookup or the import, and nothing an admin does. Routes

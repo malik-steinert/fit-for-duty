@@ -90,6 +90,7 @@ func NewApp(store *Store, auth Auth, ai AISettings, sealer *Sealer, products Pro
 	mux.HandleFunc("GET /api/events", app.getEvents)
 	mux.HandleFunc("PUT /api/language", app.handle(app.putLanguage))
 	mux.HandleFunc("PUT /api/basics", app.handle(app.putBasics))
+	mux.HandleFunc("PUT /api/carb-unit", app.handle(app.putCarbUnit))
 	mux.HandleFunc("GET /api/avatar", app.getAvatar)
 	mux.HandleFunc("PUT /api/avatar", app.serve(app.putAvatar, maxAvatarBytes))
 	mux.HandleFunc("DELETE /api/avatar", app.handle(app.deleteAvatar))
@@ -222,7 +223,7 @@ func (a *App) serve(next endpoint, bodyLimit int64) http.HandlerFunc {
 func (a *App) getSession(owner string, r *http.Request) (int, any, error) {
 	set, err := a.store.Preferences(owner)
 	session := map[string]any{"user": owner, "login": a.auth.own(), "admin": false, "products": a.products.BaseURL != "",
-		"language": set.Language, "height": set.Height, "born": set.Born, "sex": set.Sex, "activity": set.Activity, "avatar": "", "key": nil, "body_kinds": bodyKinds, "source": sourceURL, "version": Version}
+		"language": set.Language, "height": set.Height, "born": set.Born, "sex": set.Sex, "activity": set.Activity, "carb_unit": set.CarbUnit, "avatar": "", "key": nil, "body_kinds": bodyKinds, "source": sourceURL, "version": Version}
 	if key, _ := a.keyOf(r); key != nil { // a program asks what its key is good for
 		session["key"] = map[string]any{"name": key.Name, "write": key.Write}
 	}

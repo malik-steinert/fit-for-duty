@@ -76,6 +76,7 @@ export const en = {
     name_invalid: 'A username consists of lowercase letters, digits and . _ - @, at most 64 characters.',
     password_invalid: 'The password needs at least 10 characters.',
     password_wrong: 'The current password is wrong.',
+    carb_unit_invalid: 'The server does not know this unit.',
     language_invalid: 'The server does not know this language.',
     height_invalid: 'Please enter a height between 50 and 272 cm.',
     born_invalid: 'Please check the year of birth. The estimate only works for adults.',
@@ -214,7 +215,7 @@ export const en = {
     tally: (fresh: number, freshText: string, known: number, knownText: string) =>
       [fresh || !known ? `${freshText} new` : '', known ? `${knownText} already here` : ''].filter(Boolean).join(', '),
     settings: 'Settings',
-    names: { language: 'Language', height: 'Height', born: 'Year of birth', sex: 'Sex', activity: 'Everyday activity', picture: 'Profile picture' },
+    names: { language: 'Language', carb_unit: 'Carbohydrate units', height: 'Height', born: 'Year of birth', sex: 'Sex', activity: 'Everyday activity', picture: 'Profile picture' },
     rule: 'Only what is missing here is added. Nothing is overwritten or deleted, and importing the file twice creates no duplicates.',
     nothing: 'Everything in this file is here already.',
     choose: 'Choose the file',
@@ -511,6 +512,15 @@ export const en = {
     removeOpen: 'Remove',
     removeSubmit: 'Remove for good',
     removed: 'Removed.',
+  },
+  insulin: {
+    heading: 'Diabetes',
+    choices: { '': 'Do not show CU and FPU', ke: 'CU (10 g of carbohydrate) and FPU', be: 'BU (12 g of carbohydrate) and FPU' },
+    hint: 'For those who work out insulin for their meals. Each meal then shows its carbohydrate units and its fat-protein units (FPU), one for every 100 kcal from fat and protein. The app names no dose.',
+    saved: 'Saved.',
+    carb: { ke: 'CU', be: 'BU' },
+    fatProtein: 'FPU',
+    together: (count: number) => `These ${count} together`,
   },
   account: {
     signedInAs: 'Signed in as',

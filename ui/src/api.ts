@@ -1,6 +1,7 @@
 import { noticeBuild } from './fresh.ts'
 import { page } from './live.ts'
 import { t } from './i18n.ts'
+import type { CarbUnit } from './insulin.ts'
 
 export interface Entry {
   id: number
@@ -121,7 +122,7 @@ export interface Imported {
   measurements: Tally
   goals: Tally
   /** What is not set here and comes from the file. */
-  settings: ('language' | 'height' | 'born' | 'sex' | 'activity' | 'picture')[]
+  settings: ('language' | 'carb_unit' | 'height' | 'born' | 'sex' | 'activity' | 'picture')[]
   saved: boolean
 }
 /** What the label of a packaged food says per 100 g or ml. Null is what the product database does not know. */
@@ -288,6 +289,8 @@ export interface Session {
   born: number | null
   sex: '' | 'f' | 'm'
   activity: '' | Activity
+  /** How the person counts carbohydrates for insulin; empty for everybody who does not, and nothing of it is shown. */
+  carb_unit: '' | CarbUnit
   /** The version of the profile picture, empty without one. It changes with the picture. */
   avatar: string
   login: boolean
@@ -408,6 +411,7 @@ export const api = {
   setLanguage: (language: string) => call<void>('PUT', '/api/language', { language }),
   /** null takes it back. */
   setBasics: (basics: Basics) => call<void>('PUT', '/api/basics', basics),
+  setCarbUnit: (unit: '' | CarbUnit) => call<void>('PUT', '/api/carb-unit', { carb_unit: unit }),
   setAvatar: (picture: Blob) => call<void>('PUT', '/api/avatar', picture),
   removeAvatar: () => call<void>('DELETE', '/api/avatar'),
   measurements: (kind: BodyKind, today: string, days: number) => call<Series>('GET', `/api/measurements?kind=${kind}&today=${today}&days=${days}`),

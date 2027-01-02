@@ -421,6 +421,7 @@ type Export struct {
 	Born         *int          `json:"born,omitempty"`
 	Sex          string        `json:"sex,omitempty"`
 	Activity     string        `json:"activity,omitempty"`
+	CarbUnit     string        `json:"carb_unit,omitempty"` // see carbUnits
 }
 
 const forever = "9999-12-31"
@@ -445,6 +446,7 @@ func (a *App) getExport(owner string, _ *http.Request) (int, any, error) {
 	}
 	set, err := a.store.Preferences(owner)
 	export.Language, export.Height, export.Born, export.Sex, export.Activity = set.Language, set.Height, set.Born, set.Sex, set.Activity
+	export.CarbUnit = set.CarbUnit
 	return http.StatusOK, export, err
 }
 

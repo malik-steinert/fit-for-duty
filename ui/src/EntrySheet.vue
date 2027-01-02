@@ -5,13 +5,14 @@ import { api, type Entry, type EntryInput, type Estimate, type Product } from '.
 import BarcodeLookup from './BarcodeLookup.vue'
 import { formatGrams, formatKcal, now, parseNumber, scale, today, toField, type Portion } from './format'
 import { t } from './i18n'
+import { unitsLine, type CarbUnit } from './insulin'
 import KindSwitch, { type Kind } from './KindSwitch.vue'
 import ModeSwitch, { type Mode } from './ModeSwitch.vue'
 import { amountsOf, labelPortion } from './product'
 import RepeatPicker, { type Earlier } from './RepeatPicker.vue'
 import Sheet from './Sheet.vue'
 
-const props = defineProps<{ day: string; entry: Entry | null; model: string; products: boolean; save: (input: EntryInput) => Promise<void> }>()
+const props = defineProps<{ day: string; entry: Entry | null; model: string; products: boolean; carbUnit: '' | CarbUnit; save: (input: EntryInput) => Promise<void> }>()
 const emit = defineEmits<{ close: []; remove: [entry: Entry]; pick: [kind: Kind] }>()
 
 const nutrients = ['kcal', 'protein', 'carbs', 'sugar', 'fat', 'caffeine'] as const
@@ -30,6 +31,8 @@ const form = reactive({
   fat: toField(start?.fat ?? null),
   caffeine: toField(start?.caffeine ?? null),
 })
+/** The units for insulin of what stands in the fields, for those who asked for them: they follow while somebody types. */
+const units = computed(() => unitsLine([typed()], props.carbUnit))
 /** Values that belong together; changing the amount scales from here, so rounding never adds up. */
 const base = ref<Portion | null>(start?.amount ? start : null)
 const error = ref('')
@@ -172,6 +175,7 @@ async function submit() {
           <label class="field">{{ t.common.carbs }} <input v-model="form.carbs" inputmode="decimal" autocomplete="off" placeholder="g" @input="valueChanged" /></label>
           <label class="field">{{ t.common.fat }} <input v-model="form.fat" inputmode="decimal" autocomplete="off" placeholder="g" @input="valueChanged" /></label>
         </div>
+        <p v-if="units" class="hint units">{{ units }}</p>
         <div class="row pair">
           <label class="field">{{ t.common.sugar }} <input v-model="form.sugar" inputmode="decimal" autocomplete="off" placeholder="g" @input="valueChanged" /></label>
           <label class="field">{{ t.entry.caffeine }} <input v-model="form.caffeine" inputmode="decimal" autocomplete="off" @input="valueChanged" /></label>

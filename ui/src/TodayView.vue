@@ -7,9 +7,10 @@ import { needSure, readBalance, sureWord } from './energy'
 import { dayDate, dayName, formatGrams, formatKcal, formatMg, formatOne, today } from './format'
 import GoalSheet from './GoalSheet.vue'
 import { t } from './i18n'
+import { meals, unitsLine, type CarbUnit } from './insulin'
 import { certainty, exerciseLines, summary } from './training'
 
-const props = defineProps<{ version: number; bodyHeight: number | null }>()
+const props = defineProps<{ version: number; bodyHeight: number | null; carbUnit: '' | CarbUnit }>()
 const day = defineModel<string>('day', { required: true })
 defineEmits<{ move: [step: number]; edit: [entry: Entry]; editWorkout: [workout: Workout]; editMeasurement: [measurement: Measurement]; logBody: []; account: []; changed: [] }>()
 
@@ -51,6 +52,11 @@ const nutrients = computed(() => {
     { name: t.common.sugar, value: total.sugar, missing: total.missing_sugar, goal: null, unit: 'g' },
     { name: t.common.caffeine, value: total.caffeine, missing: total.missing_caffeine, goal: null, unit: 'mg' },
   ]
+})
+/** What was eaten, meal by meal, each with its units for insulin. Without that choice it is one list, as it was. */
+const eaten = computed(() => {
+  const entries = data.value?.entries ?? []
+  return (props.carbUnit ? meals(entries) : [entries]).map((meal) => ({ entries: meal, units: unitsLine(meal, props.carbUnit) }))
 })
 type Burn = Parameters<typeof certainty>[0]
 /** How sure a burned value is, in a word. */
@@ -129,8 +135,8 @@ const spark = computed(() => {
             <dd>
               <template v-if="n.value === null">{{ t.common.unknown }}</template>
               <template v-else>
-                <b>{{ n.missing ? `${t.common.atLeast} ` : '' }}{{ n.unit === 'mg' ? formatMg(n.value) : formatGrams(n.value) }} {{ n.unit }}</b>
-                <span v-if="n.goal">{{ ` ${t.day.of(formatGrams(n.goal))}` }}</span>
+                <b>{{ n.missing ? `${t.common.atLeast} ` : '' }}{{ `${n.unit === 'mg' ? formatMg(n.value) : formatGrams(n.value)}\u00a0${n.unit}` }}</b>
+                <wbr /><span v-if="n.goal">{{ ` ${t.day.of(formatGrams(n.goal))}` }}</span>
               </template>
             </dd>
           </div>
@@ -166,13 +172,16 @@ const spark = computed(() => {
       <section class="card food" aria-labelledby="ledger">
         <div class="cap"><h2 id="ledger">{{ t.day.eatenTitle }}</h2><span v-if="data.entries.length">{{ formatKcal(data.total.kcal) }} kcal</span></div>
         <ol v-if="data.entries.length" class="ledger">
-          <li v-for="entry in data.entries" :key="entry.id">
-            <button type="button" @click="$emit('edit', entry)">
-              <time>{{ entry.time }}</time>
-              <span>{{ entry.name }} <small v-if="entry.amount">{{ formatGrams(entry.amount) }} {{ entry.unit }}</small></span>
-              <b><abbr v-if="entry.source === 'ai'" :title="t.day.estimated">{{ t.day.estimatedShort }}</abbr> {{ formatKcal(entry.kcal) }}</b>
-            </button>
-          </li>
+          <template v-for="meal in eaten" :key="meal.entries[0].id">
+            <li v-for="entry in meal.entries" :key="entry.id">
+              <button type="button" @click="$emit('edit', entry)">
+                <time>{{ entry.time }}</time>
+                <span>{{ entry.name }} <small v-if="entry.amount">{{ formatGrams(entry.amount) }} {{ entry.unit }}</small></span>
+                <b><abbr v-if="entry.source === 'ai'" :title="t.day.estimated">{{ t.day.estimatedShort }}</abbr> {{ formatKcal(entry.kcal) }}</b>
+              </button>
+            </li>
+            <li v-if="meal.units" class="units"><span>{{ meal.entries.length > 1 ? t.insulin.together(meal.entries.length) : '' }}</span><b>{{ meal.units }}</b></li>
+          </template>
         </ol>
         <p v-else class="empty">{{ t.day.nothing }}</p>
       </section>

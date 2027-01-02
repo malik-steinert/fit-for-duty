@@ -126,6 +126,8 @@ func (file *Export) check() (picture []byte, err error) {
 		return nil, notAnExport("sex", nil)
 	case !activity:
 		return nil, notAnExport("activity", nil)
+	case file.CarbUnit != "" && !carbUnits[file.CarbUnit]:
+		return nil, notAnExport("carb_unit", nil)
 	case file.Picture == "":
 		return nil, nil
 	}
@@ -225,6 +227,9 @@ func (s *Store) Import(owner string, file Export, picture []byte, write bool) (I
 	if set.Activity == "" && file.Activity != "" {
 		fill.Activity, result.Settings = file.Activity, append(result.Settings, "activity")
 	}
+	if set.CarbUnit == "" && file.CarbUnit != "" {
+		fill.CarbUnit, result.Settings = file.CarbUnit, append(result.Settings, "carb_unit")
+	}
 	if hasPicture != "" {
 		picture = nil
 	}
@@ -273,6 +278,9 @@ func (s *Store) Import(owner string, file Export, picture []byte, write bool) (I
 				}
 				if p.Activity == "" {
 					p.Activity = fill.Activity
+				}
+				if p.CarbUnit == "" {
+					p.CarbUnit = fill.CarbUnit
 				}
 			})
 			if err != nil {

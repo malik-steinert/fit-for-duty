@@ -230,6 +230,9 @@ var sqliteMigrations = []string{
 
 	// No account is named in the configuration any more: the first one is created in the browser, and all are alike.
 	`ALTER TABLE users DROP COLUMN config;`,
+
+	// How a person counts carbohydrates for insulin, see carbUnits; empty for everybody who does not.
+	`ALTER TABLE preferences ADD COLUMN carb_unit TEXT NOT NULL DEFAULT '';`,
 }
 
 // serverStep is one statement that must be safe to meet again: MariaDB and MySQL cannot roll back a change of the schema,
@@ -390,6 +393,8 @@ var serverMigrations = []serverStep{
 	{apply: "ALTER TABLE measurements ADD COLUMN value2 DOUBLE PRECISION", done: "SELECT value2 FROM measurements WHERE 1 = 0"},
 
 	{apply: "ALTER TABLE users DROP COLUMN config", pending: "SELECT config FROM users WHERE 1 = 0"},
+
+	{apply: "ALTER TABLE preferences ADD COLUMN carb_unit VARCHAR(16) NOT NULL DEFAULT ''", done: "SELECT carb_unit FROM preferences WHERE 1 = 0"},
 }
 
 func (c DatabaseConfig) validate() error {

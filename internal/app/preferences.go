@@ -13,16 +13,17 @@ type Preferences struct {
 	Born     *int     // year of birth
 	Sex      string   // f or m, for the estimate of the resting energy; empty: not said
 	Activity string   // the level of everyday activity, see everyday; empty: not chosen
+	CarbUnit string   // how carbohydrates are counted for insulin, see carbUnits; empty: not shown
 }
 
-const preferenceColumns = "language, height, born, sex, activity"
+const preferenceColumns = "language, height, born, sex, activity, carb_unit"
 
 func (s *Store) Preferences(owner string) (p Preferences, err error) {
 	return readPreferences(s.queryRow("SELECT "+preferenceColumns+" FROM preferences WHERE owner = ?", owner))
 }
 
 func readPreferences(row *sql.Row) (p Preferences, err error) {
-	if err = row.Scan(&p.Language, &p.Height, &p.Born, &p.Sex, &p.Activity); errors.Is(err, sql.ErrNoRows) {
+	if err = row.Scan(&p.Language, &p.Height, &p.Born, &p.Sex, &p.Activity, &p.CarbUnit); errors.Is(err, sql.ErrNoRows) {
 		return p, nil
 	}
 	return p, err
@@ -43,7 +44,7 @@ func (s *Store) changePreferencesIn(tx *sql.Tx, owner string, change func(*Prefe
 	if _, err := tx.Exec(s.sql("DELETE FROM preferences WHERE owner = ?"), owner); err != nil || p == (Preferences{}) {
 		return err
 	}
-	_, err = tx.Exec(s.sql("INSERT INTO preferences (owner, "+preferenceColumns+") VALUES (?, ?, ?, ?, ?, ?)"),
-		owner, p.Language, p.Height, p.Born, p.Sex, p.Activity)
+	_, err = tx.Exec(s.sql("INSERT INTO preferences (owner, "+preferenceColumns+") VALUES (?, ?, ?, ?, ?, ?, ?)"),
+		owner, p.Language, p.Height, p.Born, p.Sex, p.Activity, p.CarbUnit)
 	return err
 }

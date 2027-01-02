@@ -96,7 +96,9 @@ h1.reached { font-size: 2rem; line-height: 1.15; letter-spacing: -0.01em; }
 .trio .net { --area: var(--soft); }
 .trio dd { font-size: 1.2rem; font-weight: 650; white-space: nowrap; }
 .trio dd small { font-size: 0.8125rem; }
-.nutrients b { font-weight: 650; white-space: nowrap; }
+/* "at least" may stand above its number; number and unit stay together. Kept on one line, three such values were
+   wider than the card and widened the page: in English on every phone, in German on a narrow one. */
+.nutrients b { font-weight: 650; }
 .nutrients span { color: var(--soft); font-size: 0.8125rem; white-space: nowrap; }
 .card > .hint { margin-top: 0.6rem; }
 .card > .hint .quiet { min-height: 2.75rem; padding: 0; }
@@ -110,6 +112,12 @@ h1.reached { font-size: 2rem; line-height: 1.15; letter-spacing: -0.01em; }
 .ledger button > span, .again button > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ledger b { font-weight: 650; white-space: nowrap; }
 .ledger .under { display: block; }
+/* The units of a meal for insulin stand under its last entry and belong to it: no line between the two. */
+.ledger > li.units { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0 0.65rem; margin-top: -0.3rem; padding-bottom: 0.6rem; border-top: 0; color: var(--soft); font-size: 0.875rem; }
+.ledger > li.units span { margin-right: auto; }
+.ledger > li.units b { color: var(--ink); font-weight: 600; text-align: right; }
+/* In the form the line belongs to the three values above it, so it stands closer to them than to what follows. */
+.hint.units { margin: -0.3rem 0 0.25rem; color: var(--ink); font-weight: 600; }
 .ledger abbr { text-decoration: none; font-weight: 400; font-size: 0.875em; color: var(--soft); }
 .empty { padding: 0.6rem 0 0; }
 /* What a workout of several exercises consisted of, under its line in the day. */

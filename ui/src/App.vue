@@ -268,6 +268,7 @@ onUnmounted(() => {
         v-model:day="day"
         :version="version"
         :body-height="session?.height ?? null"
+        :carb-unit="session?.carb_unit ?? ''"
         @move="(step) => (day = addDays(day, step))"
         @edit="(entry) => (draft = { entry })"
         @edit-workout="(workout) => (training = { workout })"
@@ -293,7 +294,7 @@ onUnmounted(() => {
       <button type="button" :aria-current="view === 'history' ? 'page' : undefined" @click="show('history')">{{ t.nav.history }}</button>
     </nav>
 
-    <EntrySheet v-if="draft" :day="day" :entry="draft.entry" :model="model" :products="!!session?.products" :save="save" @close="draft = null" @remove="remove" @pick="start" />
+    <EntrySheet v-if="draft" :day="day" :entry="draft.entry" :model="model" :products="!!session?.products" :carb-unit="session?.carb_unit ?? ''" :save="save" @close="draft = null" @remove="remove" @pick="start" />
     <BodySheet v-if="measuring && session" :day="day" :measurement="measuring.measurement" :kinds="session.body_kinds" :save="saveMeasurement" @close="measuring = null"
       @remove="removeMeasurement" @pick="start" />
     <ModelSheet v-if="account === 'model' && session" @close="account = null" @changed="loadModel" />
